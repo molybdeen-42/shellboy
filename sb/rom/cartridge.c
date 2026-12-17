@@ -5,9 +5,7 @@
 uint8_t cartridge_data[MAX_CARTRIDGE_SIZE];
 bool cartridge_loaded = false;
 struct cartridge_header *cartridge_header_ptr =
-    (struct cartridge_header *)(cartridge_data + 0x100);
-
-bool open_cartridge_file() { return 0; }
+	(struct cartridge_header *)(cartridge_data + 0x100);
 
 void cartridge_debug_info() {
 	printf("Entry point: %.2X%.2X%.2X%.2X\n",
@@ -32,7 +30,8 @@ void cartridge_debug_info() {
 	       cartridge_header_ptr->old_licensee_code);
 	printf("Mask ROM version number: %.2X\n",
 	       cartridge_header_ptr->mask_rom_version_number);
-	printf("Header checksum: %.2X\n", cartridge_header_ptr->header_checksum);
+	printf("Header checksum: %.2X\n",
+	       cartridge_header_ptr->header_checksum);
 	printf("Global checksum: %.2X%.2X\n",
 	       cartridge_header_ptr->global_checksum[0],
 	       cartridge_header_ptr->global_checksum[1]);
@@ -47,7 +46,7 @@ uint8_t cartridge_load(const char *filename) {
 	}
 
 	uint8_t cartridge_size =
-	    fread(cartridge_data, 1, MAX_CARTRIDGE_SIZE, file_ptr);
+		fread(cartridge_data, 1, MAX_CARTRIDGE_SIZE, file_ptr);
 
 	fclose(file_ptr);
 

@@ -25,6 +25,5 @@ struct cartridge_header {
 
 extern struct cartridge_header* cartridge_header_ptr;
 
-bool open_cartridge_file();
 void cartridge_debug_info();
 uint8_t cartridge_load(const char* filename);
