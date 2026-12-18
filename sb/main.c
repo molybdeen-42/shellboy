@@ -1,18 +1,14 @@
-#include "rom/cartridge.h"
-#include "cpu/cpu.h"
 #include <stdio.h>
+#include "emulator_core.h"
 
 int main(int argc, char *argv[]) { // Usage: ./sb "path_to_rom"
 	if (argc < 1) {
-		printf("[!] No arguments specified. Usage: ./sb \"path/to/rom\"");
+		printf("[!] No arguments specified. Usage: ./sb \"path/to/rom\"\n");
 	}
 
-	cartridge_load(argv[1]);
-	cartridge_debug_info();
+	core_initialize(argv[1]);
 
-	cpu_reset();
-	cpu_get_instruction();
-	cpu_execute_instruction();
+	core_run();
 
 	return 0;
 }
