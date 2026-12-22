@@ -3,22 +3,22 @@
 
 #define SET_FLAG_ZERO(value)                                                   \
 	cpu_registers.f = (cpu_registers.f & ~((uint8_t)1 << 7) |              \
-			   (((uint8_t)value) << 7))
+			   (((uint8_t)(value)) << 7))
 #define GET_FLAG_ZERO ((cpu_registers.f >> 7) & (uint8_t)1)
 
 #define SET_FLAG_SUBTRACT(value)                                               \
 	cpu_registers.f = (cpu_registers.f & ~((uint8_t)1 << 6) |              \
-			   (((uint8_t)value) << 6))
+			   (((uint8_t)(value)) << 6))
 #define GET_FLAG_SUBTRACT ((cpu_registers.f >> 6) & (uint8_t)1)
 
 #define SET_FLAG_HALF_CARRY(value)                                             \
 	cpu_registers.f = (cpu_registers.f & ~((uint8_t)1 << 5) |              \
-			   (((uint8_t)value) << 5))
+			   (((uint8_t)(value)) << 5))
 #define GET_FLAG_HALF_CARRY ((cpu_registers.f >> 5) & (uint8_t)1)
 
 #define SET_FLAG_CARRY(value)                                                  \
 	cpu_registers.f = (cpu_registers.f & ~((uint8_t)1 << 4) |              \
-			   (((uint8_t)value) << 4))
+			   (((uint8_t)(value)) << 4))
 #define GET_FLAG_CARRY ((cpu_registers.f >> 4) & (uint8_t)1)
 
 struct gb_cpu_registers {
@@ -84,30 +84,198 @@ void cpu_reset();
 void cpu_get_instruction();
 bool cpu_execute_instruction();
 
-void cpu_noop();    // 0x00
+void cpu_noop();      // 0x00
 void cpu_ld_bc_u16(); // 0x01
-void cpu_dec_b();   // 0x05
-void cpu_ld_b_u8(); // 0x06
-void cpu_dec_c();   // 0x0D
-void cpu_ld_c_u8(); // 0x0E
+void cpu_ld_bc_a();   // 0x02
+void cpu_inc_bc();    // 0x03
+void cpu_inc_b();     // 0x04
+void cpu_dec_b();     // 0x05
+void cpu_ld_b_u8();   // 0x06
+void cpu_ld_a_bc();   // 0x0A
+void cpu_dec_bc();    // 0x0B
+void cpu_inc_c();     // 0x0C
+void cpu_dec_c();     // 0x0D
+void cpu_ld_c_u8();   // 0x0E
 
-void cpu_dec_d(); // 0x15
+void cpu_ld_de_a();   // 0x12
+void cpu_inc_de();    // 0x13
+void cpu_inc_d();     // 0x14
+void cpu_dec_d();     // 0x15
 void cpu_ld_de_u16(); // 0x11
-void cpu_ld_d_u8(); // 0x16
-void cpu_dec_e(); // 0x1D
-void cpu_ld_e_u8(); // 0x1E
+void cpu_ld_d_u8();   // 0x16
+void cpu_ld_a_de();   // 0x1A
+void cpu_dec_de();    // 0x1B
+void cpu_inc_e();     // 0x1C
+void cpu_dec_e();     // 0x1D
+void cpu_ld_e_u8();   // 0x1E
 
 void cpu_ld_hl_u16(); // 0x21
-void cpu_dec_h(); // 0x25
+void cpu_inc_hl();    // 0x23
+void cpu_inc_h();     // 0x24
+void cpu_dec_h();     // 0x25
 void cpu_ld_h_u8();   // 0x26
-void cpu_dec_l(); // 0x2D
+void cpu_dec_hl();    // 0x2B
+void cpu_inc_l();     // 0x2C
+void cpu_dec_l();     // 0x2D
 void cpu_ld_l_u8();   // 0x2E
 
 void cpu_ld_sp_u16(); // 0x31
-void cpu_ldd_hl_a(); // 0x32
-void cpu_dec_a(); // 0x3D
-void cpu_ld_a_u8(); // 0x3E
+void cpu_ldd_hl_a();  // 0x32
+void cpu_inc_sp();    // 0x33
+void cpu_dec_sp();    // 0x3B
+void cpu_inc_a();     // 0x3C
+void cpu_dec_a();     // 0x3D
+void cpu_ld_a_u8();   // 0x3E
 
+void cpu_ld_b_b();  // 0x40
+void cpu_ld_b_c();  // 0x41
+void cpu_ld_b_d();  // 0x42
+void cpu_ld_b_e();  // 0x43
+void cpu_ld_b_h();  // 0x44
+void cpu_ld_b_l();  // 0x45
+void cpu_ld_b_hl(); // 0x46
+void cpu_ld_b_a();  // 0x47
+void cpu_ld_c_b();  // 0x48
+void cpu_ld_c_c();  // 0x49
+void cpu_ld_c_d();  // 0x4A
+void cpu_ld_c_e();  // 0x4B
+void cpu_ld_c_h();  // 0x4C
+void cpu_ld_c_l();  // 0x4D
+void cpu_ld_c_hl(); // 0x4E
+void cpu_ld_c_a();  // 0x4F
+
+void cpu_ld_d_b();  // 0x50
+void cpu_ld_d_c();  // 0x51
+void cpu_ld_d_d();  // 0x52
+void cpu_ld_d_e();  // 0x53
+void cpu_ld_d_h();  // 0x54
+void cpu_ld_d_l();  // 0x55
+void cpu_ld_d_hl(); // 0x56
+void cpu_ld_d_a();  // 0x57
+void cpu_ld_e_b();  // 0x58
+void cpu_ld_e_c();  // 0x59
+void cpu_ld_e_d();  // 0x5A
+void cpu_ld_e_e();  // 0x5B
+void cpu_ld_e_h();  // 0x5C
+void cpu_ld_e_l();  // 0x5D
+void cpu_ld_e_hl(); // 0x5E
+void cpu_ld_e_a();  // 0x5F
+
+void cpu_ld_h_b();  // 0x60
+void cpu_ld_h_c();  // 0x61
+void cpu_ld_h_d();  // 0x62
+void cpu_ld_h_e();  // 0x63
+void cpu_ld_h_h();  // 0x64
+void cpu_ld_h_l();  // 0x65
+void cpu_ld_h_hl(); // 0x66
+void cpu_ld_h_a();  // 0x67
+void cpu_ld_l_b();  // 0x68
+void cpu_ld_l_c();  // 0x69
+void cpu_ld_l_d();  // 0x6A
+void cpu_ld_l_e();  // 0x6B
+void cpu_ld_l_h();  // 0x6C
+void cpu_ld_l_l();  // 0x6D
+void cpu_ld_l_hl(); // 0x6E
+void cpu_ld_l_a();  // 0x6F
+
+void cpu_ld_hl_b(); // 0x70
+void cpu_ld_hl_c(); // 0x71
+void cpu_ld_hl_d(); // 0x72
+void cpu_ld_hl_e(); // 0x73
+void cpu_ld_hl_h(); // 0x74
+void cpu_ld_hl_l(); // 0x75
+void cpu_ld_hl_a(); // 0x77
+void cpu_ld_a_b();  // 0x78
+void cpu_ld_a_c();  // 0x79
+void cpu_ld_a_d();  // 0x7A
+void cpu_ld_a_e();  // 0x7B
+void cpu_ld_a_h();  // 0x7C
+void cpu_ld_a_l();  // 0x7D
+void cpu_ld_a_hl(); // 0x7E
+void cpu_ld_a_a();  // 0x7F
+
+void cpu_add_a_b(); // 0x80
+void cpu_add_a_c(); // 0x81
+void cpu_add_a_d(); // 0x82
+void cpu_add_a_e(); // 0x83
+void cpu_add_a_h(); // 0x84
+void cpu_add_a_l(); // 0x85
+void cpu_adc_a_b(); // 0x88
+void cpu_adc_a_c(); // 0x89
+void cpu_adc_a_d(); // 0x8A
+void cpu_adc_a_e(); // 0x8B
+void cpu_adc_a_h(); // 0x8C
+void cpu_adc_a_l(); // 0x8D
+
+void cpu_sub_a_b(); // 0x90
+void cpu_sub_a_c(); // 0x91
+void cpu_sub_a_d(); // 0x92
+void cpu_sub_a_e(); // 0x93
+void cpu_sub_a_h(); // 0x94
+void cpu_sub_a_l(); // 0x95
+void cpu_sbc_a_b(); // 0x98
+void cpu_sbc_a_c(); // 0x99
+void cpu_sbc_a_d(); // 0x9A
+void cpu_sbc_a_e(); // 0x9B
+void cpu_sbc_a_h(); // 0x9C
+void cpu_sbc_a_l(); // 0x9D
+
+void cpu_and_a_b(); // 0xA0
+void cpu_and_a_c(); // 0xA1
+void cpu_and_a_d(); // 0xA2
+void cpu_and_a_e(); // 0xA3
+void cpu_and_a_h(); // 0xA4
+void cpu_and_a_l(); // 0xA5
+void cpu_xor_a_b(); // 0xA8
+void cpu_xor_a_c(); // 0xA9
+void cpu_xor_a_d(); // 0xAA
+void cpu_xor_a_e(); // 0xAB
+void cpu_xor_a_h(); // 0xAC
+void cpu_xor_a_l(); // 0xAD
 void cpu_xor_a_a(); // 0xAF
 
-void cpu_jp_u16(); // 0xC3
+void cpu_or_a_b(); // 0xB0
+void cpu_or_a_c(); // 0xB1
+void cpu_or_a_d(); // 0xB2
+void cpu_or_a_e(); // 0xB3
+void cpu_or_a_h(); // 0xB4
+void cpu_or_a_l(); // 0xB5
+void cpu_cp_a_b(); // 0xB8
+void cpu_cp_a_c(); // 0xB9
+void cpu_cp_a_d(); // 0xBA
+void cpu_cp_a_e(); // 0xBB
+void cpu_cp_a_h(); // 0xBC
+void cpu_cp_a_l(); // 0xBD
+
+void cpu_ret_conditional_nz();  // 0xC0
+void cpu_pop_bc();              // 0xC1
+void cpu_jp_conditional_nz();   // 0xC2
+void cpu_jp_u16();              // 0xC3
+void cpu_call_conditional_nz(); // 0xC4
+void cpu_push_bc();             // 0xC5
+void cpu_rst_00();              // 0xC7
+void cpu_ret_conditional_z();   // 0xC8
+void cpu_jp_conditional_z();    // 0xCA
+void cpu_call_conditional_z();  // 0xCC
+void cpu_rst_08();              // 0xCF
+
+void cpu_ret_conditional_nc();  // 0xD0
+void cpu_pop_de();              // 0xD1
+void cpu_jp_conditional_nc();   // 0xD2
+void cpu_call_conditional_nc(); // 0xD4
+void cpu_push_de();             // 0xD5
+void cpu_rst_10();              // 0xD7
+void cpu_ret_conditional_c();   // 0xD8
+void cpu_jp_conditional_c();    // 0xDA
+void cpu_call_conditional_c();  // 0xDC
+void cpu_rst_18();              // 0xDF
+
+void cpu_pop_hl();  // 0xE1
+void cpu_push_hl(); // 0xE5
+void cpu_rst_20();  // 0xE7
+void cpu_rst_28();  // 0xEF
+
+void cpu_pop_af();  // 0xF1
+void cpu_push_af(); // 0xF5
+void cpu_rst_30();  // 0xF7
+void cpu_rst_38();  // 0xFF
