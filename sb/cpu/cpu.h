@@ -81,6 +81,7 @@ typedef void (*cpu_execute_opcode)();
 extern struct gb_cpu_registers cpu_registers;
 
 void cpu_reset();
+void cpu_tick();
 void cpu_get_instruction();
 bool cpu_execute_instruction();
 
@@ -91,41 +92,62 @@ void cpu_inc_bc();    // 0x03
 void cpu_inc_b();     // 0x04
 void cpu_dec_b();     // 0x05
 void cpu_ld_b_u8();   // 0x06
+void cpu_rlca();      // 0x07
+void cpu_ld_u16_sp(); // 0x08
+void cpu_add_hl_bc(); // 0x09
 void cpu_ld_a_bc();   // 0x0A
 void cpu_dec_bc();    // 0x0B
 void cpu_inc_c();     // 0x0C
 void cpu_dec_c();     // 0x0D
 void cpu_ld_c_u8();   // 0x0E
+void cpu_rrca();      // 0x0F
 
+void cpu_stop();      // 0x10
+void cpu_ld_de_u16(); // 0x11
 void cpu_ld_de_a();   // 0x12
 void cpu_inc_de();    // 0x13
 void cpu_inc_d();     // 0x14
 void cpu_dec_d();     // 0x15
-void cpu_ld_de_u16(); // 0x11
 void cpu_ld_d_u8();   // 0x16
+void cpu_rla();       // 0x17
+void cpu_jr_i8();     // 0x18
+void cpu_add_hl_de(); // 0x19
 void cpu_ld_a_de();   // 0x1A
 void cpu_dec_de();    // 0x1B
 void cpu_inc_e();     // 0x1C
 void cpu_dec_e();     // 0x1D
 void cpu_ld_e_u8();   // 0x1E
+void cpu_rra();       // 0x1F
 
 void cpu_ld_hl_u16(); // 0x21
+void cpu_ldi_hl_a();  // 0x22
 void cpu_inc_hl();    // 0x23
 void cpu_inc_h();     // 0x24
 void cpu_dec_h();     // 0x25
 void cpu_ld_h_u8();   // 0x26
+void cpu_daa();       // 0x27
+void cpu_add_hl_hl(); // 0x29
+void cpu_ldi_a_hl();  // 0x2A
 void cpu_dec_hl();    // 0x2B
 void cpu_inc_l();     // 0x2C
 void cpu_dec_l();     // 0x2D
 void cpu_ld_l_u8();   // 0x2E
+void cpu_cpl();       // 0x2F
 
 void cpu_ld_sp_u16(); // 0x31
 void cpu_ldd_hl_a();  // 0x32
 void cpu_inc_sp();    // 0x33
+void cpu_inci_hl();   // 0x34
+void cpu_deci_hl();   // 0x35
+void cpu_ld_hl_u8();  // 0x36
+void cpu_scf();       // 0x37
+void cpu_add_hl_sp(); // 0x39
+void cpu_ldd_a_hl();  // 0x3A
 void cpu_dec_sp();    // 0x3B
 void cpu_inc_a();     // 0x3C
 void cpu_dec_a();     // 0x3D
 void cpu_ld_a_u8();   // 0x3E
+void cpu_ccf();       // 0x3F
 
 void cpu_ld_b_b();  // 0x40
 void cpu_ld_b_c();  // 0x41
@@ -194,18 +216,22 @@ void cpu_ld_a_l();  // 0x7D
 void cpu_ld_a_hl(); // 0x7E
 void cpu_ld_a_a();  // 0x7F
 
-void cpu_add_a_b(); // 0x80
-void cpu_add_a_c(); // 0x81
-void cpu_add_a_d(); // 0x82
-void cpu_add_a_e(); // 0x83
-void cpu_add_a_h(); // 0x84
-void cpu_add_a_l(); // 0x85
-void cpu_adc_a_b(); // 0x88
-void cpu_adc_a_c(); // 0x89
-void cpu_adc_a_d(); // 0x8A
-void cpu_adc_a_e(); // 0x8B
-void cpu_adc_a_h(); // 0x8C
-void cpu_adc_a_l(); // 0x8D
+void cpu_add_a_b();  // 0x80
+void cpu_add_a_c();  // 0x81
+void cpu_add_a_d();  // 0x82
+void cpu_add_a_e();  // 0x83
+void cpu_add_a_h();  // 0x84
+void cpu_add_a_l();  // 0x85
+void cpu_add_a_hl(); // 0x86
+void cpu_add_a_a();  // 0x87
+void cpu_adc_a_b();  // 0x88
+void cpu_adc_a_c();  // 0x89
+void cpu_adc_a_d();  // 0x8A
+void cpu_adc_a_e();  // 0x8B
+void cpu_adc_a_h();  // 0x8C
+void cpu_adc_a_l();  // 0x8D
+void cpu_adc_a_hl(); // 0x8E
+void cpu_adc_a_a();  // 0x8F
 
 void cpu_sub_a_b(); // 0x90
 void cpu_sub_a_c(); // 0x91

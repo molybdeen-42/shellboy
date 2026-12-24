@@ -2,13 +2,18 @@
 #include "../emulator_core.h"
 #include "cpu_generic.h"
 #include "cpu_instructions.h"
+#include "interrupts.h"
 #include "memory_bus.h"
+#include "timer.h"
 #include <stdio.h>
 
 struct gb_cpu_registers cpu_registers;
 uint8_t cpu_current_opcode = 0;
 uint32_t cpu_instruction_counter = 0;
 void *cpu_current_instruction_execute = NULL;
+uint8_t cpu_halt_count = 0; // not halted: 0, halted: 1, stop: 2
+
+bool cpu_halt_bug = false;
 
 void cpu_reset() { // After the boot ROM the registers have these values
 	cpu_registers.af = 0x01B0;
@@ -19,11 +24,28 @@ void cpu_reset() { // After the boot ROM the registers have these values
 	cpu_registers.pc = 0x0100;
 }
 
+void cpu_tick() { // Ticks the CPU
+	if (cpu_halt_count == 0) {
+		cpu_get_instruction();
+		cpu_execute_instruction();
+		cpu_instruction_counter++;
+	} else {
+		core_advance_cpu_clocks(4);
+	}
+
+	interrupt_service_routine();
+}
+
 void cpu_get_instruction() { // Read instruction from memory BUS
 	cpu_current_opcode = memory_bus_read(cpu_registers.pc++);
 	const struct gb_cpu_instruction instruction =
 		gb_cpu_instructions[cpu_current_opcode];
 	cpu_current_instruction_execute = instruction.execute;
+
+	if (cpu_halt_bug) {
+		cpu_registers.pc--; // Repeat one byte during HALT bug
+		cpu_halt_bug = false;
+	}
 }
 
 bool cpu_execute_instruction() { // Execute instruction that was most recently
@@ -55,6 +77,24 @@ void cpu_noop() { // No operation
 	core_advance_cpu_clocks(4);
 }
 
+// HALT
+void cpu_halt() { // Halt
+	core_advance_cpu_clocks(4);
+
+	const uint8_t interrupt_enable = memory_bus_read(IE_ADDRESS);
+	const uint8_t interrupt_flag = memory_bus_read(IF_ADDRESS);
+	const bool interrupt_pending =
+		(((interrupt_enable & interrupt_flag) & 0x1F) != 0);
+
+	if (!interrupt_master_enable &&
+	    (interrupt_pending !=
+	     0)) { // Implementation of hardware bug (HALT bug)
+		cpu_halt_bug = true;
+	} else {
+		cpu_halt_count = 1;
+	}
+}
+
 // JP u16
 void cpu_jp_u16() { // Unconditional jump to u16 address
 	printf("[+] Executing JP u16\n");
@@ -78,6 +118,161 @@ void cpu_jp_u16() { // Unconditional jump to u16 address
 	cpu_registers.pc = temp;
 
 	core_advance_cpu_clocks(4);
+}
+
+// RLCA
+void cpu_rlca() { // Rotate A register to the left circulairly
+	printf("[+] Executing RLCA\n");
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_ZERO(0);
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY(0);
+	SET_FLAG_CARRY((cpu_registers.a & 0x80) != 0);
+
+	cpu_registers.a = (cpu_registers.a << 1) | GET_FLAG_CARRY;
+}
+
+// RLA
+void cpu_rla() {
+	printf("[+] Executing RLA\n");
+	core_advance_cpu_clocks(4);
+
+	uint8_t temp = GET_FLAG_CARRY;
+
+	SET_FLAG_ZERO(0);
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY(0);
+	SET_FLAG_CARRY((cpu_registers.a & 0x80) != 0);
+
+	cpu_registers.a = (cpu_registers.a << 1) | temp;
+}
+
+// DAA
+void cpu_daa() {
+	printf("[+] Executing DAA\n");
+	core_advance_cpu_clocks(4);
+
+	if (!GET_FLAG_SUBTRACT) {
+		if (GET_FLAG_CARRY || cpu_registers.a > 0x99) {
+			cpu_registers.a += 0x60;
+			SET_FLAG_CARRY(1);
+		}
+
+		if (GET_FLAG_HALF_CARRY || ((cpu_registers.a & 0x0F) > 0x09)) {
+			cpu_registers.a += 0x06;
+		}
+	} else {
+		if (GET_FLAG_CARRY) {
+			cpu_registers.a -= 0x60;
+		}
+
+		if (GET_FLAG_HALF_CARRY) {
+			cpu_registers.a -= 0x06;
+		}
+	}
+
+	SET_FLAG_ZERO(cpu_registers.a == 0);
+	SET_FLAG_HALF_CARRY(0);
+}
+
+// CPL
+void cpu_cpl() {
+	printf("[+] Executing CPL");
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_SUBTRACT(1);
+	SET_FLAG_HALF_CARRY(1);
+
+	cpu_registers.a = (~cpu_registers.a);
+}
+
+// SCF
+void cpu_scf() {
+	printf("[+] Executing SCF");
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY(0);
+	SET_FLAG_CARRY(1);
+}
+
+// CCF
+void cpu_ccf() {
+	printf("[+] Executing CCF");
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY(0);
+	SET_FLAG_CARRY(~GET_FLAG_CARRY);
+}
+
+// LD (u16),SP
+void cpu_ld_u16_sp() { // 16bit load to SP register
+	printf("[+] Executing LD (u16),SP");
+	core_advance_cpu_clocks(4);
+
+	uint16_t temp = memory_bus_read(cpu_registers.pc++);
+
+	core_advance_cpu_clocks(4);
+
+	temp |= (((uint16_t)memory_bus_read(cpu_registers.pc++)) << 8);
+
+	core_advance_cpu_clocks(4);
+
+	memory_bus_write(temp++, (cpu_registers.sp & 0x00FF));
+
+	core_advance_cpu_clocks(4);
+
+	memory_bus_write(temp, ((cpu_registers.sp & 0xFF00) >> 8));
+
+	core_advance_cpu_clocks(4);
+}
+
+// RRCA
+void cpu_rrca() {
+	printf("[+] Executing RRCA");
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_ZERO(0);
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY(0);
+	SET_FLAG_CARRY((cpu_registers.a & 0x01) != 0);
+
+	cpu_registers.a =
+		((uint8_t)GET_FLAG_CARRY << 7) | (cpu_registers.a >> 1);
+}
+
+// RRA
+void cpu_rra() {
+	printf("[+] Executing RRA");
+	core_advance_cpu_clocks(4);
+
+	uint8_t temp = GET_FLAG_CARRY;
+
+	SET_FLAG_ZERO(0);
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_CARRY(0);
+	SET_FLAG_CARRY((cpu_registers.a & 0x01) != 0);
+
+	cpu_registers.a = ((uint8_t)temp << 7) | (cpu_registers.a >> 1);
+}
+
+// STOP
+void cpu_stop() {
+	printf("[+] Executing STOP");
+	core_advance_cpu_clocks(4);
+
+	if (memory_bus_read(cpu_registers.pc++) != 0) {
+		printf("[!] CPU - Corrupted STOP at PC: %04X",
+		       cpu_registers.pc);
+	}
+
+	timer_div_write(0);
+
+	core_advance_cpu_clocks(4);
+
+	cpu_halt_count = 2;
 }
 
 // XOR *,*
@@ -139,6 +334,47 @@ void cpu_dec_sp() { // Decrement DE register
 	cpu_generic_dec_16bit(&cpu_registers.sp);
 }
 
+// INC (HL)
+void cpu_inci_hl() { // Indirect increment of HL register
+	printf("[+] Executing INC (HL)");
+	core_advance_cpu_clocks(4);
+
+	uint32_t temp = memory_bus_read(cpu_registers.hl);
+
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY((temp & 0x0F) != 0);
+
+	temp = ((temp + 1) & 0xFF);
+
+	SET_FLAG_ZERO(temp == 0);
+	memory_bus_write(cpu_registers.hl, temp);
+
+	core_advance_cpu_clocks(4);
+}
+
+// DEC (HL)
+void cpu_deci_hl() { // Indirect decremnent of HL register
+	printf("[+] Executing DEC (HL)");
+	core_advance_cpu_clocks(4);
+
+	uint32_t temp = memory_bus_read(cpu_registers.hl);
+
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_SUBTRACT(1);
+	SET_FLAG_HALF_CARRY((temp & 0xF) == 0);
+
+	temp = ((temp - 1) * 0xFF);
+
+	SET_FLAG_ZERO(temp == 0);
+
+	memory_bus_write(cpu_registers.hl, temp);
+
+	core_advance_cpu_clocks(4);
+}
+
 // INC *
 void cpu_inc_b() { // Increment B register
 	cpu_generic_inc_8bit(&cpu_registers.b);
@@ -183,6 +419,19 @@ void cpu_inc_hl() { // Increment HL register
 
 void cpu_inc_sp() { // Increment SP register
 	cpu_generic_inc_16bit(&cpu_registers.sp);
+}
+
+// LD HL,u8
+void cpu_ld_hl_u8() {
+	printf("[+] Executing LD HL,u8");
+
+	uint8_t temp = memory_bus_read(cpu_registers.pc++);
+
+	core_advance_cpu_clocks(4);
+
+	memory_bus_write(cpu_registers.hl, temp);
+
+	core_advance_cpu_clocks(4);
 }
 
 // LD *,u8
@@ -503,6 +752,38 @@ void cpu_ld_a_a() { // Load register A to register A
 	core_advance_cpu_clocks(4);
 }
 
+// ADD HL,HL
+void cpu_add_hl_hl() { // Add HL register to HL register
+	printf("[+] Executing ADD HL,HL");
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY((cpu_registers.hl & 0x0800) != 0);
+	SET_FLAG_CARRY((cpu_registers.hl & 0x8000) != 0);
+
+	cpu_registers.hl = ((cpu_registers.hl << 1) & 0xFFFF);
+
+	core_advance_cpu_clocks(4);
+}
+
+// ADD A,HL
+void cpu_add_a_hl() {
+	printf("[+] Executing ADD A,HL\n");
+	core_advance_cpu_clocks(4);
+
+	uint32_t temp_a = cpu_registers.a;
+	uint32_t temp_hl = memory_bus_read(cpu_registers.hl);
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY(((temp_a & 0x0F) + (temp_hl & 0x0F)) > 0x0F);
+	SET_FLAG_CARRY((temp_a + temp_hl) > 0xFF);
+
+	cpu_registers.a = ((temp_a + temp_hl) & 0xFF);
+	SET_FLAG_ZERO(cpu_registers.a == 0);
+
+	core_advance_cpu_clocks(4);
+}
+
 // ADD HL,**
 void cpu_add_hl_bc() { // Add BC register to HL register
 	cpu_generic_add_hl_u16(&cpu_registers.bc);
@@ -514,6 +795,20 @@ void cpu_add_hl_de() { // Add DE register to HL register
 
 void cpu_add_hl_sp() { // Add SP register to HL register
 	cpu_generic_add_hl_u16(&cpu_registers.sp);
+}
+
+// ADD A,A
+void cpu_add_a_a() {
+	printf("[+] Executing ADD A,A\n");
+	core_advance_cpu_clocks(4);
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY((cpu_registers.a & 0x08) != 0);
+	SET_FLAG_CARRY((cpu_registers.a & 0x80) != 0);
+
+	cpu_registers.a = (cpu_registers.a << 1);
+
+	SET_FLAG_ZERO(cpu_registers.a == 0);
 }
 
 // ADD A,*
@@ -539,6 +834,44 @@ void cpu_add_a_h() { // Add the H register to the A register
 
 void cpu_add_a_l() { // Add the L register to the A register
 	cpu_generic_add_a_u8(&cpu_registers.l);
+}
+
+// ADC A,HL
+void cpu_adc_a_hl() {
+	printf("[+] Executing ADC A,HL");
+	core_advance_cpu_clocks(4);
+
+	uint32_t temp_hl = memory_bus_read(cpu_registers.hl);
+	uint32_t temp_a = cpu_registers.a + temp_hl + GET_FLAG_CARRY;
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY((((cpu_registers.a & 0x0F) + (temp_hl & 0x0F)) + GET_FLAG_CARRY) > 0x0F);
+	SET_FLAG_CARRY(temp_a > 0xFF);
+	
+	temp_a &= 0xFF;
+	cpu_registers.a = temp_a;
+
+	SET_FLAG_ZERO(temp_a = 0);
+
+	core_advance_cpu_clocks(4);
+}
+
+// ADC A,A
+void cpu_adc_a_a() {
+	printf("[+] Executing ADC A,A");
+	core_advance_cpu_clocks(4);
+
+	uint32_t temp = (((uint32_t) cpu_registers.a << 1) + GET_FLAG_CARRY);
+
+	SET_FLAG_SUBTRACT(0);
+	SET_FLAG_HALF_CARRY((cpu_registers.a & 0x08) != 0);
+	SET_FLAG_CARRY(temp > 0xFF);
+
+	temp &= 0xFF;
+
+	SET_FLAG_ZERO(temp == 0);
+
+	cpu_registers.a = temp;
 }
 
 // ADC A,*
@@ -855,14 +1188,60 @@ void cpu_jr_conditional_c() { // Conditional relative jump if CARRY flag is set
 	cpu_generic_jr_conditional(GET_FLAG_CARRY == 1);
 }
 
-// LD (HL-),A
-void cpu_ldd_hl_a() { // Load register A to register HL and decrement
-	printf("[+] Executing LD (HL-),A\n");
+// JR i8
+void cpu_jr_i8() {
+	printf("[+] Executing JR i8\n");
+	core_advance_cpu_clocks(4);
+
+	uint8_t temp = memory_bus_read(cpu_registers.pc++);
 
 	core_advance_cpu_clocks(4);
 
+	cpu_registers.pc = ((cpu_registers.pc + (int8_t)temp) & 0xFFFF);
+
+	core_advance_cpu_clocks(4);
+}
+
+// LD A,(HL+)
+void cpu_ldi_a_hl() {
+	printf("[+] Executing LD A,(HL+)");
+	core_advance_cpu_clocks(4);
+
+	cpu_registers.a = memory_bus_read(cpu_registers.hl);
+	cpu_registers.hl = ((cpu_registers.hl + 1) & 0xFFFF);
+
+	core_advance_cpu_clocks(4);
+}
+
+// LD A,(HL-)
+void cpu_ldd_a_hl() {
+	printf("[+] Executing LD A,(HL-)");
+	core_advance_cpu_clocks(4);
+
+	cpu_registers.a = memory_bus_read(cpu_registers.hl);
+	cpu_registers.hl = ((cpu_registers.hl - 1) & 0xFFFF);
+
+	core_advance_cpu_clocks(4);
+}
+
+// LD (HL+),A
+void cpu_ldi_hl_a() {
+	printf("[+] Executing LD (HL+),A\n");
+	core_advance_cpu_clocks(4);
+
 	memory_bus_write(cpu_registers.hl, cpu_registers.a);
-	cpu_registers.hl = (cpu_registers.hl - 1) & 0xFFFF;
+	cpu_registers.hl = ((cpu_registers.hl + 1) & 0xFFFF);
+
+	core_advance_cpu_clocks(4);
+}
+
+// LD (HL-),A
+void cpu_ldd_hl_a() { // Load register A to register HL and decrement
+	printf("[+] Executing LD (HL-),A\n");
+	core_advance_cpu_clocks(4);
+
+	memory_bus_write(cpu_registers.hl, cpu_registers.a);
+	cpu_registers.hl = ((cpu_registers.hl - 1) & 0xFFFF);
 
 	core_advance_cpu_clocks(4);
 }

@@ -1,6 +1,7 @@
 #include "emulator_core.h"
 #include "cpu/cpu.h"
 #include "rom/cartridge.h"
+#include "cpu/timer.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -24,14 +25,13 @@ void core_run() {
 	cpu_reset();
 
 	while (!core_quit_requested) {
-		cpu_get_instruction();
-
-		if (!cpu_execute_instruction()) {
-			core_quit_requested = true;
-		}
+		cpu_tick();
 	}
 }
 
 void core_shutdown() {}
 
-void core_advance_cpu_clocks(uint8_t clocks) { core_clock_counter += clocks; }
+void core_advance_cpu_clocks(uint8_t clocks) { 
+	core_clock_counter += clocks;
+	timer_advance_clocks(clocks);
+}

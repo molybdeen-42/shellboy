@@ -3,73 +3,73 @@
 #include <stdlib.h>
 
 const struct gb_cpu_instruction gb_cpu_instructions[256] = {
-	{"NOP", 0, cpu_noop},            // 0x00
-	{"LD BC,u16", 2, cpu_ld_bc_u16}, // 0x01
-	{"LD (BC),A", 0, cpu_ld_bc_a},   // 0x02
-	{"INC BC", 0, cpu_inc_bc},       // 0x03
-	{"INC B", 0, cpu_inc_b},         // 0x04
-	{"DEC B", 0, cpu_dec_b},         // 0x05
-	{"LD B,u8", 1, cpu_ld_b_u8},     // 0x06
-	{"RLCA", 0, NULL},               // 0x07
-	{"LD (u16),SP", 2, NULL},        // 0x08
-	{"ADD HL,BC", 0, NULL},          // 0x09
-	{"LD A,(BC)", 0, cpu_ld_a_bc},   // 0x0A
-	{"DEC BC", 0, NULL},             // 0x0B
-	{"INC C", 0, cpu_inc_c},         // 0x0C
-	{"DEC C", 0, cpu_dec_c},         // 0x0D
-	{"LD C,u8", 1, cpu_ld_c_u8},     // 0x0E
-	{"RRCA", 0, NULL},               // 0x0F
+	{"NOP", 0, cpu_noop},              // 0x00
+	{"LD BC,u16", 2, cpu_ld_bc_u16},   // 0x01
+	{"LD (BC),A", 0, cpu_ld_bc_a},     // 0x02
+	{"INC BC", 0, cpu_inc_bc},         // 0x03
+	{"INC B", 0, cpu_inc_b},           // 0x04
+	{"DEC B", 0, cpu_dec_b},           // 0x05
+	{"LD B,u8", 1, cpu_ld_b_u8},       // 0x06
+	{"RLCA", 0, cpu_rlca},             // 0x07
+	{"LD (u16),SP", 2, cpu_ld_u16_sp}, // 0x08
+	{"ADD HL,BC", 0, cpu_add_hl_bc},   // 0x09
+	{"LD A,(BC)", 0, cpu_ld_a_bc},     // 0x0A
+	{"DEC BC", 0, cpu_dec_bc},         // 0x0B
+	{"INC C", 0, cpu_inc_c},           // 0x0C
+	{"DEC C", 0, cpu_dec_c},           // 0x0D
+	{"LD C,u8", 1, cpu_ld_c_u8},       // 0x0E
+	{"RRCA", 0, cpu_rrca},             // 0x0F
 
-	{"STOP", 0, NULL},               // 0x10
+	{"STOP", 0, cpu_stop},           // 0x10
 	{"LD DE,u16", 2, cpu_ld_de_u16}, // 0x11
 	{"LD (DE),A", 0, cpu_ld_de_a},   // 0x12
 	{"INC DE", 0, cpu_inc_de},       // 0x13
 	{"INC D", 0, cpu_inc_d},         // 0x14
 	{"DEC D", 0, cpu_dec_d},         // 0x15
 	{"LD D,u8", 1, cpu_ld_d_u8},     // 0x16
-	{"RLA", 0, NULL},                // 0x17
-	{"JR i8", 1, NULL},              // 0x18
-	{"ADD HL,DE", 0, NULL},          // 0x19
+	{"RLA", 0, cpu_rla},             // 0x17
+	{"JR i8", 1, cpu_jr_i8},         // 0x18
+	{"ADD HL,DE", 0, cpu_add_hl_de}, // 0x19
 	{"LD A,(DE)", 0, cpu_ld_a_de},   // 0x1A
-	{"DEC DE", 0, NULL},             // 0x1B
+	{"DEC DE", 0, cpu_dec_de},       // 0x1B
 	{"INC E", 0, cpu_inc_e},         // 0x1C
 	{"DEC E", 0, cpu_dec_e},         // 0x1D
 	{"LD E,u8", 1, cpu_ld_e_u8},     // 0x1E
-	{"RRA", 0, NULL},                // 0x1F
+	{"RRA", 0, cpu_rra},             // 0x1F
 
 	{"JR NZ,i8", 1, NULL},           // 0x20
 	{"LD HL,u16", 2, cpu_ld_hl_u16}, // 0x21
-	{"LD (HL+),A", 0, NULL},         // 0x22
+	{"LD (HL+),A", 0, cpu_ldi_hl_a}, // 0x22
 	{"INC HL", 0, cpu_inc_hl},       // 0x23
 	{"INC H", 0, cpu_inc_h},         // 0x24
 	{"DEC H", 0, cpu_dec_h},         // 0x25
 	{"LD H,u8", 1, cpu_ld_h_u8},     // 0x26
-	{"DAA", 0, NULL},                // 0x27
+	{"DAA", 0, cpu_daa},             // 0x27
 	{"JR Z,i8", 1, NULL},            // 0x28
-	{"ADD HL,HL", 0, NULL},          // 0x29
-	{"LD A,(HL+)", 0, NULL},         // 0x2A
-	{"DEC HL", 0, NULL},             // 0x2B
+	{"ADD HL,HL", 0, cpu_add_hl_hl}, // 0x29
+	{"LD A,(HL+)", 0, cpu_ldi_a_hl}, // 0x2A
+	{"DEC HL", 0, cpu_dec_hl},       // 0x2B
 	{"INC L", 0, cpu_inc_l},         // 0x2C
 	{"DEC L", 0, cpu_dec_l},         // 0x2D
 	{"LD L,u8", 1, cpu_ld_l_u8},     // 0x2E
-	{"CPL", 0, NULL},                // 0x2F
+	{"CPL", 0, cpu_cpl},             // 0x2F
 
 	{"JR NC,i8", 1, NULL},           // 0x30
 	{"LD SP,u16", 2, cpu_ld_sp_u16}, // 0x31
 	{"LD (HL-),A", 0, cpu_ldd_hl_a}, // 0x32
 	{"INC SP", 0, cpu_inc_sp},       // 0x33
-	{"INC (HL)", 0, NULL},           // 0x34
-	{"DEC (HL)", 0, NULL},           // 0x35
-	{"LD (HL),u8", 1, NULL},         // 0x36
-	{"SCF", 0, NULL},                // 0x37
+	{"INC (HL)", 0, cpu_inci_hl},    // 0x34
+	{"DEC (HL)", 0, cpu_deci_hl},    // 0x35
+	{"LD (HL),u8", 1, cpu_ld_hl_u8}, // 0x36
+	{"SCF", 0, cpu_scf},             // 0x37
 	{"JR C,i8", 1, NULL},            // 0x38
-	{"ADD HL,SP", 0, NULL},          // 0x39
-	{"LD A,(HL-)", 0, NULL},         // 0x3A
-	{"DEC SP", 0, NULL},             // 0x3B
+	{"ADD HL,SP", 0, cpu_add_hl_sp}, // 0x39
+	{"LD A,(HL-)", 0, cpu_ldd_a_hl}, // 0x3A
+	{"DEC SP", 0, cpu_dec_sp},       // 0x3B
 	{"INC A", 0, cpu_inc_a},         // 0x3C
 	{"DEC A", 0, cpu_dec_a},         // 0x3D
 	{"LD A,u8", 1, cpu_ld_a_u8},     // 0x3E
-	{"CCF", 0, NULL},                // 0x3F
+	{"CCF", 0, cpu_ccf},             // 0x3F
 
 	{"LD B,B", 0, cpu_ld_b_b},     // 0x40
 	{"LD B,C", 0, cpu_ld_b_c},     // 0x41
@@ -139,22 +139,22 @@ const struct gb_cpu_instruction gb_cpu_instructions[256] = {
 	{"LD A,(HL)", 0, cpu_ld_a_hl}, // 0x7E
 	{"LD A,A", 0, cpu_ld_a_a},     // 0x7F
 
-	{"ADD A,B", 0, cpu_add_a_b}, // 0x80
-	{"ADD A,C", 0, cpu_add_a_c}, // 0x81
-	{"ADD A,D", 0, cpu_add_a_d}, // 0x82
-	{"ADD A,E", 0, cpu_add_a_e}, // 0x83
-	{"ADD A,H", 0, cpu_add_a_h}, // 0x84
-	{"ADD A,L", 0, cpu_add_a_l}, // 0x85
-	{"ADD A,(HL)", 0, NULL},     // 0x86
-	{"ADD A,A", 0, NULL},        // 0x87
-	{"ADC A,B", 0, cpu_adc_a_b}, // 0x88
-	{"ADC A,C", 0, cpu_adc_a_c}, // 0x89
-	{"ADC A,D", 0, cpu_adc_a_d}, // 0x8A
-	{"ADC A,E", 0, cpu_adc_a_e}, // 0x8B
-	{"ADC A,H", 0, cpu_adc_a_h}, // 0x8C
-	{"ADC A,L", 0, cpu_adc_a_l}, // 0x8D
-	{"ADC A,(HL)", 0, NULL},     // 0x8E
-	{"ADC A,A", 0, NULL},        // 0x8F
+	{"ADD A,B", 0, cpu_add_a_b},     // 0x80
+	{"ADD A,C", 0, cpu_add_a_c},     // 0x81
+	{"ADD A,D", 0, cpu_add_a_d},     // 0x82
+	{"ADD A,E", 0, cpu_add_a_e},     // 0x83
+	{"ADD A,H", 0, cpu_add_a_h},     // 0x84
+	{"ADD A,L", 0, cpu_add_a_l},     // 0x85
+	{"ADD A,(HL)", 0, cpu_add_a_hl}, // 0x86
+	{"ADD A,A", 0, cpu_add_a_a},     // 0x87
+	{"ADC A,B", 0, cpu_adc_a_b},     // 0x88
+	{"ADC A,C", 0, cpu_adc_a_c},     // 0x89
+	{"ADC A,D", 0, cpu_adc_a_d},     // 0x8A
+	{"ADC A,E", 0, cpu_adc_a_e},     // 0x8B
+	{"ADC A,H", 0, cpu_adc_a_h},     // 0x8C
+	{"ADC A,L", 0, cpu_adc_a_l},     // 0x8D
+	{"ADC A,(HL)", 0, cpu_adc_a_hl}, // 0x8E
+	{"ADC A,A", 0, cpu_adc_a_a},     // 0x8F
 
 	{"SUB A,B", 0, cpu_sub_a_b}, // 0x90
 	{"SUB A,C", 0, cpu_sub_a_c}, // 0x91
